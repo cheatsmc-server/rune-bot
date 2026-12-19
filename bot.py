@@ -2,12 +2,13 @@ import logging
 from pathlib import Path
 
 import discord
-from discord.ext import commands
 from discord import app_commands
+from discord.ext import commands
 
 import settings
 
 log = logging.getLogger("bot")
+
 
 def read_token():
     token_file = Path(__file__).parent / "token.txt"
@@ -20,27 +21,31 @@ def read_token():
         raise SystemExit("ERROR: token.txt has no token in it yet.")
     return token
 
+
 class MyBot(commands.Bot):
+
     def __init__(self):
         intents = discord.Intents.default()
-        intents.message_content = True
-        super().__init__(
-            command_prefix=settings.COMMAND_PREFIX,
-            intents=intents,
-            application_id=settings.APPLICATION_ID,
-        )
+        intents.members = settings.ENABLE_MEMBERS_INTENT
+        super().__init__(command_prefix=commands.when_mentioned, intents=intents)
 
     async def setup_hook(self):
-        # Load cogs
-        for cog in settings.COGS:
-            await self.load_extension(cog)
-            log.info(f"Loaded cog: {cog}")
+        for cog_name in settings.COGS:
+            await self.load_extension(cog_name)
+            log.info("Loaded %s", cog_name)
 
-        # Sync commands with Discord
-        await self.tree.sync()
-        log.info("Synced commands with Discord.")
+        self.tree.error(self.on_app_command_error)
+        await self.sync_commands()
 
-   async def on_ready(self):
+    async def sync_commands(self):
+        if settings.TEST_SERVER_ID is not None:
+            guild = discord.Object(id=settings.TEST_SERVER_ID)
+            self.tree.copy_global_to(guild=guild)
+            await self.tree.sync(guild=guild)
+        else:
+            await self.tree.sync()
+
+    async def on_ready(self):
         log.info("Logged in as %s. The bot is ready!", self.user)
 
     async def on_app_command_error(self, interaction, error):
