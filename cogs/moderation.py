@@ -8,14 +8,13 @@ import settings
 
 
 def check_target(interaction, target):
-    # saying "you can't do that to yourself" is a bit of a lie, but it's better than the bot crashing.
-    if target == interaction.user:
+    if target.id == interaction.user.id:
         return "You can't do that to yourself."
-    if target == interaction.guild.me:
+    if target.id == interaction.guild.me.id:
         return "I'm not going to do that to myself."
-    if target == interaction.guild.owner:
+    if target.id == interaction.guild.owner_id:
         return "You can't do that to the server owner."
-    if target.top_role >= interaction.user.top_role and interaction.user != interaction.guild.owner:
+    if target.top_role >= interaction.user.top_role and interaction.user.id != interaction.guild.owner_id:
         return "That person's top role is equal to or higher than yours."
     if target.top_role >= interaction.guild.me.top_role:
         return "That person's top role is higher than mine. Drag my role up in Server Settings > Roles."
@@ -32,8 +31,11 @@ class Moderation(commands.Cog):
         if settings.LOG_CHANNEL_ID is None:
             return
         channel = guild.get_channel(settings.LOG_CHANNEL_ID)
-        if channel is not None:
-            await channel.send(text)
+        if isinstance(channel, discord.abc.Messageable):
+            try:
+                await channel.send(text)
+            except discord.HTTPException:
+                pass
 
     @app_commands.command(name="kick", description="Kick a member from the server")
     @app_commands.describe(member="Who to kick", reason="Why?")
@@ -103,6 +105,11 @@ class Moderation(commands.Cog):
             await interaction.response.send_message(problem, ephemeral=True)
             return
 
+        if member.guild_permissions.administrator:
+            await interaction.response.send_message(
+                "You can't time out a member with Administrator permissions.", ephemeral=True)
+            return
+
         length = datetime.timedelta(minutes=minutes)
         await member.timeout(length, reason=f"{reason} (by {interaction.user})")
         await interaction.response.send_message(
@@ -116,6 +123,16 @@ class Moderation(commands.Cog):
     @app_commands.checks.has_permissions(moderate_members=True)
     @app_commands.checks.bot_has_permissions(moderate_members=True)
     async def untimeout(self, interaction: discord.Interaction, member: discord.Member):
+        problem = check_target(interaction, member)
+        if problem is not None:
+            await interaction.response.send_message(problem, ephemeral=True)
+            return
+
+        if not member.is_timed_out():
+            await interaction.response.send_message(
+                f"**{member}** isn't currently timed out.", ephemeral=True)
+            return
+
         await member.timeout(None, reason=f"Timeout removed by {interaction.user}")
         await interaction.response.send_message(f"🔊 Removed the timeout from **{member}**.")
         await self.send_log(interaction.guild,
