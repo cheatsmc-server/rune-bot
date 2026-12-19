@@ -40,16 +40,26 @@ class MyBot(commands.Bot):
         await self.tree.sync()
         log.info("Synced commands with Discord.")
 
-    async def on_ready(self):
-        log.info(f"Logged in as {self.user} (ID: {self.user.id})")
-        log.info("------")
+   async def on_ready(self):
+        log.info("Logged in as %s. The bot is ready!", self.user)
 
-        async def on_ready(self):
-            log.info(f"Logged in as {self.user} (ID: {self.user.id})")
-            log.info("------")
+    async def on_app_command_error(self, interaction, error):
+        if isinstance(error, app_commands.MissingPermissions):
+            message = "You don't have permission to use that command."
+        elif isinstance(error, app_commands.BotMissingPermissions):
+            message = "I'm missing these permissions: " + ", ".join(error.missing_permissions)
+        elif isinstance(error, app_commands.CheckFailure):
+            message = "You can't use that command."
+        else:
+            message = "Something went wrong running that command."
+            log.error("A command crashed:", exc_info=error)
 
-            async def on_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-                log.error(f"Error in command '{interaction.command}': {error}")
-                await interaction.response.send_message(f"An error occurred: {error}", ephemeral=True)
+        if interaction.response.is_done():
+            await interaction.followup.send(message, ephemeral=True)
+        else:
+            await interaction.response.send_message(message, ephemeral=True)
 
-                
+
+if __name__ == "__main__":
+    bot = MyBot()
+    bot.run(read_token())
