@@ -1,4 +1,4 @@
-# Your playground. Exercises are in docs/4_EXERCISES.md.
+# playground file for extras!!!
 
 import random
 
@@ -21,7 +21,7 @@ class MyStuff(commands.Cog):
     async def greet(self, interaction: discord.Interaction):
         await interaction.response.send_message(f"Hi {interaction.user.display_name}, nice to meet you!")
 
-    # Write your own commands below this line.
+    # custom commands here
 
 
 async def setup(bot):
