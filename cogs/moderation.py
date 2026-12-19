@@ -8,7 +8,7 @@ import settings
 
 
 def check_target(interaction, target):
-    # Returns a reason the target can't be punished, or None if it's fine.
+    # saying "you can't do that to yourself" is a bit of a lie, but it's better than the bot crashing.
     if target == interaction.user:
         return "You can't do that to yourself."
     if target == interaction.guild.me:
