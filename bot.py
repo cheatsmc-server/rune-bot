@@ -1,2 +1,7 @@
 import logging
 from pathlib import Path
+
+import discord
+from discord import app_commands
+#uhhm
+#
